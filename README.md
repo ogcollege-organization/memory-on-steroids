@@ -1,22 +1,28 @@
 # Memory on Steroids
 
-\<p align="center">
-&#x20; \<img src="assets/banner.png" alt="memory-on-steroids" width="700">
-\</p>
+<p align="center">
+  <img src="assets/banner.png" alt="memory-on-steroids" width="700">
+</p>
 
-\<p align="center">
-&#x20; \<a href="[https://pypi.org/project/memory-on-steroids/](https://pypi.org/project/memory-on-steroids/)">\<img src="[https://img.shields.io/pypi/v/memory-on-steroids](https://img.shields.io/pypi/v/memory-on-steroids)" alt="PyPI">\</a>
-&#x20; \<a href="[https://pypi.org/project/memory-on-steroids/](https://pypi.org/project/memory-on-steroids/)">\<img src="[https://img.shields.io/pypi/pyversions/memory-on-steroids](https://img.shields.io/pypi/pyversions/memory-on-steroids)" alt="Python">\</a>
-&#x20; \<a href="[https://github.com/rahul-1729/memory-on-steroids/blob/main/LICENSE](https://github.com/rahul-1729/memory-on-steroids/blob/main/LICENSE)">\<img src="[https://img.shields.io/badge/license-MIT-blue.svg](https://img.shields.io/badge/license-MIT-blue.svg)" alt="License">\</a>
-\</p>
+<p align="center">
+  <a href="https://pypi.org/project/memory-on-steroids/">
+    <img src="https://img.shields.io/pypi/v/memory-on-steroids" alt="PyPI">
+  </a>
+  <a href="https://pypi.org/project/memory-on-steroids/">
+    <img src="https://img.shields.io/pypi/pyversions/memory-on-steroids" alt="Python">
+  </a>
+  <a href="https://github.com/rahul-1729/memory-on-steroids/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License">
+  </a>
+</p>
 
-\<p align="center">
-&#x20; \<strong>A modular, framework-agnostic memory management library for AI agents.\</strong>
-\</p>
+<p align="center">
+  <strong>A modular, framework-agnostic memory management library for AI agents.</strong>
+</p>
 
-\<p align="center">
-&#x20; Organize memories. Learn from feedback. Adapt over time.
-\</p>
+<p align="center">
+  Organize memories. Learn from feedback. Adapt over time.
+</p>
 
 ---
 
@@ -632,4 +638,12 @@ See [LICENSE](LICENSE) for details.
 
 ---
 
-\<p align="center">   \<strong>Memory on Steroids\</strong>   \<br>   Building better memory systems for adaptive AI agents.   \<br>\<br>   \<a href="[https://pypi.org/project/memory-on-steroids/](https://pypi.org/project/memory-on-steroids/)">PyPI\</a> ·   \<a href="[https://github.com/rahul-1729/memory-on-steroids](https://github.com/rahul-1729/memory-on-steroids)">GitHub\</a> ·   \<a href="[https://arxiv.org/abs/2309.02427](https://arxiv.org/abs/2309.02427)">CoALA Research\</a> \</p>
+<p align="center">
+  <strong>Memory on Steroids</strong>
+  <br>
+  Building better memory systems for adaptive AI agents.
+  <br><br>
+  <a href="https://pypi.org/project/memory-on-steroids/">PyPI</a> ·
+  <a href="https://github.com/rahul-1729/memory-on-steroids">GitHub</a> ·
+  <a href="https://arxiv.org/abs/2309.02427">CoALA Research</a>
+</p>

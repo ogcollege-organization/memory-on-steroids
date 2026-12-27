@@ -241,3 +241,83 @@ def test_source_memory_ids_are_preserved_even_if_sources_are_missing(
         "mem_1",
         "mem_2",
     ]
+
+def test_apply_same_source_ids_returns_existing_memory():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    result = ConsolidationResult(
+        content="Python is a programming language.",
+        source_memory_ids=["mem_1", "mem_2"],
+    )
+
+    first = applier.apply(result)
+    second = applier.apply(result)
+
+    assert first.id == second.id
+    assert len(store.list()) == 1
+
+
+def test_apply_same_source_ids_in_different_order_returns_existing_memory():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    first_result = ConsolidationResult(
+        content="Python is a programming language.",
+        source_memory_ids=["mem_1", "mem_2"],
+    )
+
+    second_result = ConsolidationResult(
+        content="Python is a programming language.",
+        source_memory_ids=["mem_2", "mem_1"],
+    )
+
+    first = applier.apply(first_result)
+    second = applier.apply(second_result)
+
+    assert first.id == second.id
+    assert len(store.list()) == 1
+
+
+def test_apply_expanded_source_ids_creates_new_memory():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    first_result = ConsolidationResult(
+        content="Python is a programming language.",
+        source_memory_ids=["mem_1", "mem_2"],
+    )
+
+    second_result = ConsolidationResult(
+        content="Python supports object-oriented programming.",
+        source_memory_ids=["mem_1", "mem_2", "mem_3"],
+    )
+
+    first = applier.apply(first_result)
+    second = applier.apply(second_result)
+
+    assert first.id != second.id
+    assert len(store.list()) == 2
+
+
+def test_apply_ignores_malformed_consolidation_metadata():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    malformed_memory = Memory(
+        content="Existing semantic memory.",
+        memory_type=MemoryType.SEMANTIC,
+        source="consolidation",
+        metadata={"consolidation": {"source_memory_ids": "invalid"}},
+    )
+    store.add(malformed_memory)
+
+    result = ConsolidationResult(
+        content="New consolidated information.",
+        source_memory_ids=["mem_1", "mem_2"],
+    )
+
+    created = applier.apply(result)
+
+    assert created.id != malformed_memory.id
+    assert len(store.list()) == 2

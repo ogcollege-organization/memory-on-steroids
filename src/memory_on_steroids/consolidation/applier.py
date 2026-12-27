@@ -2,6 +2,7 @@ import math
 
 from memory_on_steroids.models.consolidation import ConsolidationResult
 from memory_on_steroids.models.memory import Memory
+from memory_on_steroids.models.query import MemoryQuery
 from memory_on_steroids.storage.base import MemoryStore
 from memory_on_steroids.types.memory_type import MemoryType
 
@@ -16,9 +17,56 @@ class ConsolidationApplier:
             raise TypeError(f"{memory_store} needs to be of MemoryStore type")
         self.memory_store = memory_store
 
+    def _find_existing(self,source_memory_ids:list[str])->Memory|None:
+        """find existing memory with with exact same source_memory_ids.
+        1. Searches only semantic memories created by consolidation.
+        2. Reads the original source IDs from each memory's nested metadata.
+        3. Compares source IDs as sets, so ordering does not matter.
+        4. Returns the existing memory if the source sets match.
+        5. Returns None if no match exists.
+        """
+        query = MemoryQuery(
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation"
+        )
+
+        existing_memories = self.memory_store.search(query)
+        required_ids = set(source_memory_ids)
+
+        for memory in existing_memories:
+            consolidation_metadata = memory.metadata.get("consolidation")
+
+            if not isinstance(consolidation_metadata,dict):
+                continue
+
+            existing_ids = consolidation_metadata.get("source_memory_ids")
+
+            if not isinstance(existing_ids,list):
+                continue
+
+            if not all(isinstance(existing_id,str) and existing_id.strip() for existing_id in existing_ids):
+                continue
+
+            if set(existing_ids)==required_ids:
+                return memory
+            
+        return None
+
+
+
     def apply(
             self,consolidated_result:ConsolidationResult,importance:float=0.8
             )->Memory:
+
+        if not isinstance(consolidated_result,ConsolidationResult):
+            raise TypeError(f"{consolidated_result} needs to be of ConsolidationResult type")
+        
+        existing_memory = self._find_existing(
+            consolidated_result.source_memory_ids
+        )
+
+        if existing_memory is not None:
+            return existing_memory
 
         if not isinstance(consolidated_result, ConsolidationResult):
             raise TypeError(f"{consolidated_result} is not of ConsolidationResult type")

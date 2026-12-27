@@ -160,3 +160,84 @@ def test_select_returns_empty_list_for_empty_store():
     candidates = selector.select()
 
     assert candidates == []
+
+
+def test_select_does_not_call_provider_when_exclusion_disabled(store):
+    def provider():
+        raise AssertionError("Provider should not be called")
+
+    selector = CandidateSelector(
+        store,
+        consolidated_source_ids_provider=provider,
+    )
+
+    candidates = selector.select()
+
+    assert len(candidates) == 3
+
+
+def test_select_excludes_consolidated_memories(store):
+    selector = CandidateSelector(
+        store,
+        consolidated_source_ids_provider=lambda: {
+            "episodic-1",
+            "episodic-3",
+        },
+    )
+
+    candidates = selector.select(exclude_consolidated=True)
+
+    assert [memory.id for memory in candidates] == ["episodic-2"]
+
+
+def test_select_raises_error_when_provider_is_missing(store):
+    selector = CandidateSelector(store)
+
+    with pytest.raises(
+        ValueError,
+        match="provider is required",
+    ):
+        selector.select(exclude_consolidated=True)
+
+
+def test_select_raises_type_error_when_provider_returns_invalid_type(store):
+    selector = CandidateSelector(
+        store,
+        consolidated_source_ids_provider=lambda: ["episodic-1"],
+    )
+
+    with pytest.raises(TypeError, match="must return a set"):
+        selector.select(exclude_consolidated=True)
+
+
+def test_select_raises_value_error_when_provider_returns_invalid_ids(store):
+    selector = CandidateSelector(
+        store,
+        consolidated_source_ids_provider=lambda: {
+            "episodic-1",
+            "",
+            123,
+        },
+    )
+
+    with pytest.raises(ValueError, match="non-empty strings"):
+        selector.select(exclude_consolidated=True)
+
+
+def test_select_applies_pagination_after_exclusion(store):
+    selector = CandidateSelector(
+        store,
+        consolidated_source_ids_provider=lambda: {
+            "episodic-1",
+        },
+    )
+
+    query = MemoryQuery(offset=1, limit=1)
+
+    candidates = selector.select(
+        query=query,
+        exclude_consolidated=True,
+    )
+
+    assert len(candidates) == 1
+    assert candidates[0].id == "episodic-3"

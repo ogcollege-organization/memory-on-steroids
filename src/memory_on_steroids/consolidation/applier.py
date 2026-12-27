@@ -101,4 +101,33 @@ class ConsolidationApplier:
         self.memory_store.add(memory)
 
         return memory
-        
+
+    def get_consolidated_source_ids(self) -> set[str]:
+        """Return memory IDs of episodic memories used in previous consolidations."""
+
+        query = MemoryQuery(
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation"
+            )
+        existing_memories= self.memory_store.search(query)
+        existing_ids: set[str] = set()
+
+        for memory in existing_memories:
+            consolidation_result = memory.metadata.get("consolidation")
+
+            if not isinstance(consolidation_result,dict):
+                continue
+
+            source_memory_ids = consolidation_result.get("source_memory_ids")
+
+            if not isinstance(source_memory_ids,list):
+                continue
+
+            if not all(isinstance(source_memory_id,str) and source_memory_id.strip() for source_memory_id in source_memory_ids):
+                continue
+
+            for source_memory_id in source_memory_ids:
+                existing_ids.add(source_memory_id)
+
+        return existing_ids
+            

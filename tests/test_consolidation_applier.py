@@ -321,3 +321,143 @@ def test_apply_ignores_malformed_consolidation_metadata():
 
     assert created.id != malformed_memory.id
     assert len(store.list()) == 2
+
+
+def test_get_consolidated_source_ids_returns_empty_set():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    result = applier.get_consolidated_source_ids()
+
+    assert result == set()
+
+
+def test_get_consolidated_source_ids_returns_ids_from_one_consolidation():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    result = ConsolidationResult(
+        content="Python is a programming language.",
+        source_memory_ids=["mem_1", "mem_2"],
+    )
+    applier.apply(result)
+
+    source_ids = applier.get_consolidated_source_ids()
+
+    assert source_ids == {"mem_1", "mem_2"}
+
+
+def test_get_consolidated_source_ids_combines_multiple_consolidations():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    applier.apply(
+        ConsolidationResult(
+            content="First consolidated knowledge.",
+            source_memory_ids=["mem_1", "mem_2"],
+        )
+    )
+
+    applier.apply(
+        ConsolidationResult(
+            content="Second consolidated knowledge.",
+            source_memory_ids=["mem_3", "mem_4"],
+        )
+    )
+
+    source_ids = applier.get_consolidated_source_ids()
+
+    assert source_ids == {"mem_1", "mem_2", "mem_3", "mem_4"}
+
+
+def test_get_consolidated_source_ids_deduplicates_shared_ids():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    applier.apply(
+        ConsolidationResult(
+            content="First consolidated knowledge.",
+            source_memory_ids=["mem_1", "mem_2"],
+        )
+    )
+
+    applier.apply(
+        ConsolidationResult(
+            content="Expanded consolidated knowledge.",
+            source_memory_ids=["mem_1", "mem_2", "mem_3"],
+        )
+    )
+
+    source_ids = applier.get_consolidated_source_ids()
+
+    assert source_ids == {"mem_1", "mem_2", "mem_3"}
+    assert len(source_ids) == 3
+
+
+def test_get_consolidated_source_ids_ignores_other_semantic_sources():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    store.add(
+        Memory(
+            content="Manually added semantic knowledge.",
+            memory_type=MemoryType.SEMANTIC,
+            source="manual",
+            metadata={
+                "consolidation": {
+                    "source_memory_ids": ["mem_1", "mem_2"]
+                }
+            },
+        )
+    )
+
+    source_ids = applier.get_consolidated_source_ids()
+
+    assert source_ids == set()
+
+
+def test_get_consolidated_source_ids_ignores_malformed_metadata():
+    store = InMemoryStore()
+    applier = ConsolidationApplier(store)
+
+    malformed_memories = [
+        Memory(
+            content="Invalid metadata type.",
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation",
+            metadata={"consolidation": "invalid"},
+        ),
+        Memory(
+            content="Missing source IDs.",
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation",
+            metadata={"consolidation": {}},
+        ),
+        Memory(
+            content="Invalid source IDs type.",
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation",
+            metadata={
+                "consolidation": {
+                    "source_memory_ids": "mem_1"
+                }
+            },
+        ),
+        Memory(
+            content="Invalid source ID elements.",
+            memory_type=MemoryType.SEMANTIC,
+            source="consolidation",
+            metadata={
+                "consolidation": {
+                    "source_memory_ids": ["mem_1", "", 123]
+                }
+            },
+        ),
+    ]
+
+    for memory in malformed_memories:
+        store.add(memory)
+
+    source_ids = applier.get_consolidated_source_ids()
+
+    assert source_ids == set()

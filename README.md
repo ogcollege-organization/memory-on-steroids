@@ -636,6 +636,20 @@ See [LICENSE](LICENSE) for details.
 3. **Generative Agents: Interactive Simulacra of Human Behavior**
    [https://arxiv.org/abs/2304.03442](https://arxiv.org/abs/2304.03442)
 
+## Documentation
+
+The documentation is organized to help users and contributors understand both the package and the architectural ideas behind it.
+
+- [Cognitive Architecture](docs/COGNITIVE_ARCHITECTURE.md) — CoALA foundations and the four memory types.
+- [Software Architecture](docs/ARCHITECTURE.md) — package modules and responsibilities.
+- [Memory Lifecycle](docs/MEMORY_LIFECYCLE.md) — extraction, classification, retrieval, retention, consolidation, and forgetting.
+- [Adaptive Learning](docs/ADAPTIVE_LEARNING.md) — feedback-driven learning and adaptive-state persistence.
+- [Design Decisions](docs/DESIGN_DECISIONS.md) — architectural principles and constraints.
+- [Roadmap](docs/ROADMAP.md) — current capabilities and planned development.
+- [Contributing](CONTRIBUTING.md) — development setup and contribution guidelines.
+
+
+
 ---
 
 <p align="center">

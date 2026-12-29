@@ -468,3 +468,84 @@ def test_adaptive_retrieval_supports_independent_agent_models(store):
 
     assert results_agent_1 == [memory]
     assert results_agent_2 == [memory]
+
+
+# --------------------------------------------------
+# Custom ranking weights
+# --------------------------------------------------
+
+def test_retrieval_applies_custom_ranking_weights(store, memories):
+    for memory in memories:
+        store.add(memory)
+
+    engine = RetrievalEngine(
+        store=store,
+        rankers=[
+            ReverseRanker(),
+            FirstMemoryRanker(),
+        ],
+        ranking_weights=[10.0, 0.0],
+    )
+
+    results = engine.retrieve()
+
+    assert results == list(reversed(memories))
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [
+        "invalid",
+        (1.0, 2.0),
+        [1.0, -1.0],
+        [1.0, float("nan")],
+        [1.0, float("inf")],
+        [True, 1.0],
+    ],
+)
+def test_retrieval_rejects_invalid_ranking_weights(store, weights):
+    with pytest.raises((TypeError, ValueError)):
+        RetrievalEngine(
+            store=store,
+            rankers=[ReverseRanker(), FirstMemoryRanker()],
+            ranking_weights=weights,
+        )
+
+
+def test_retrieval_rejects_mismatched_ranking_weights(store):
+    with pytest.raises(ValueError, match="ranking_weights"):
+        RetrievalEngine(
+            store=store,
+            rankers=[ReverseRanker(), FirstMemoryRanker()],
+            ranking_weights=[1.0],
+        )
+
+
+def test_retrieval_requires_weights_for_all_ranking_sources(store):
+    with pytest.raises(ValueError, match="ranking_weights"):
+        RetrievalEngine(
+            store=store,
+            rankers=[ReverseRanker(), FirstMemoryRanker()],
+            lifecycle_engine=RecordingLifecycleEngine(),
+            ranking_weights=[1.0, 2.0],
+        )
+
+
+def test_retrieval_uses_equal_weights_by_default(store, memories):
+    for memory in memories:
+        store.add(memory)
+
+    engine = RetrievalEngine(
+        store=store,
+        rankers=[
+            ReverseRanker(),
+            FirstMemoryRanker(),
+        ],
+    )
+
+    results = engine.retrieve()
+
+    assert len(results) == len(memories)
+    assert {memory.id for memory in results} == {
+        memory.id for memory in memories
+    }

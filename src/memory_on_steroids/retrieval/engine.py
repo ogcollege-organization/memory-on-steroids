@@ -1,4 +1,4 @@
-
+import math
 from datetime import UTC, datetime
 from typing import Any
 
@@ -20,6 +20,7 @@ class RetrievalEngine:
         lifecycle_engine: LifecycleEngine | None = None,
         rank_fusion: RankFusion | None = None,
         rankers: list[MemoryRanker] | None = None,
+        ranking_weights: list[float] | None = None,
     ) -> None:
         if not isinstance(store, MemoryStore):
             raise TypeError("store must be a MemoryStore instance")
@@ -42,6 +43,28 @@ class RetrievalEngine:
         if rank_fusion is not None and not isinstance(rank_fusion, RankFusion):
             raise TypeError("rank_fusion must be a RankFusion instance")
 
+        if ranking_weights is not None:
+            if not isinstance(ranking_weights, list):
+                raise TypeError("ranking_weights must be a list")
+
+            expected_count = len(
+                [ranker for ranker in ([ranker] if ranker is not None else rankers or [])]
+            ) + (1 if lifecycle_engine is not None else 0)
+
+            if len(ranking_weights) != expected_count:
+                raise ValueError(
+                    "ranking_weights must contain one weight for each ranking source"
+                )
+
+            for weight in ranking_weights:
+                if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+                    raise TypeError("Each ranking weight must be a number")
+
+                if not math.isfinite(weight) or weight < 0:
+                    raise ValueError(
+                        "Each ranking weight must be finite and non-negative"
+                    )
+
         self.rankers = (
             [ranker]
             if ranker is not None
@@ -53,6 +76,7 @@ class RetrievalEngine:
         self.rank_fusion = (
             rank_fusion if rank_fusion is not None else RankFusion()
         )
+        self.ranking_weights = ranking_weights
 
     def retrieve(
         self,
@@ -124,7 +148,10 @@ class RetrievalEngine:
 
         # Fuse all available rankings.
         if rankings:
-            filtered_memories = self.rank_fusion.combine(rankings)
+            filtered_memories = self.rank_fusion.combine(
+                rankings,
+                weights=self.ranking_weights,
+            )
 
         # Apply pagination after ranking and fusion.
         filtered_memories = filtered_memories[offset:]

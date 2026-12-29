@@ -6,5 +6,7 @@ dist/
 wheels/
 *.egg-info
 
+memory-on-steroids.code-workspace
+
 # Virtual environments
 .venv

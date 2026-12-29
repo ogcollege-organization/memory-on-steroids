@@ -19,9 +19,36 @@ class RetrievalEngine:
         ranker: MemoryRanker | None = None,
         lifecycle_engine: LifecycleEngine | None = None,
         rank_fusion: RankFusion | None = None,
+        rankers: list[MemoryRanker] | None = None,
     ) -> None:
+        if not isinstance(store, MemoryStore):
+            raise TypeError("store must be a MemoryStore instance")
+
+        if ranker is not None and not isinstance(ranker, MemoryRanker):
+            raise TypeError("ranker must be a MemoryRanker instance")
+
+        if rankers is not None:
+            if not isinstance(rankers, list):
+                raise TypeError("rankers must be a list")
+
+            if not all(isinstance(item, MemoryRanker) for item in rankers):
+                raise TypeError(
+                    "Every item in rankers must be a MemoryRanker instance"
+                )
+
+        if ranker is not None and rankers is not None:
+            raise ValueError("Provide either ranker or rankers, not both")
+
+        if rank_fusion is not None and not isinstance(rank_fusion, RankFusion):
+            raise TypeError("rank_fusion must be a RankFusion instance")
+
+        self.rankers = (
+            [ranker]
+            if ranker is not None
+            else rankers if rankers is not None else []
+        )
+
         self.store = store
-        self.ranker = ranker
         self.lifecycle_engine = lifecycle_engine
         self.rank_fusion = (
             rank_fusion if rank_fusion is not None else RankFusion()
@@ -63,17 +90,14 @@ class RetrievalEngine:
             if now.tzinfo is None or now.utcoffset() is None:
                 raise ValueError("now must be timezone-aware")
 
-        relevance_ranking = None
-        lifecycle_ranking = None
+        # Collect rankings from all configured ranking strategies.
+        rankings: list[list[Memory]] = []
 
-        # Generate relevance ranking.
-        if self.ranker is not None:
-            relevance_ranking = self.ranker.rank(
-                query,
-                filtered_memories,
-            )
+        for ranker in self.rankers:
+            ranking = ranker.rank(query, filtered_memories)
+            rankings.append(ranking)
 
-        # Generate lifecycle ranking using batch scoring.
+        # Generate lifecycle ranking.
         if self.lifecycle_engine is not None:
             if hasattr(self.lifecycle_engine, "score_many"):
                 lifecycle_scores = self.lifecycle_engine.score_many(
@@ -96,18 +120,13 @@ class RetrievalEngine:
                 reverse=True,
             )
 
-        # Combine rankings when both are available.
-        if relevance_ranking is not None and lifecycle_ranking is not None:
-            filtered_memories = self.rank_fusion.combine(
-                relevance_ranking,
-                lifecycle_ranking,
-            )
-        elif relevance_ranking is not None:
-            filtered_memories = relevance_ranking
-        elif lifecycle_ranking is not None:
-            filtered_memories = lifecycle_ranking
+            rankings.append(lifecycle_ranking)
 
-        # Apply pagination after ranking.
+        # Fuse all available rankings.
+        if rankings:
+            filtered_memories = self.rank_fusion.combine(rankings)
+
+        # Apply pagination after ranking and fusion.
         filtered_memories = filtered_memories[offset:]
 
         if limit is not None:
